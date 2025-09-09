@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Monster Escape</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      margin: 0;
+      background: #87CEEB; /* Himmel */
+    }
+    #gameContainer {
+      display: none;
+      background: linear-gradient(to top, #228B22 20px, #87CEEB 20px); /* Gras + Himmel */
+      border: 2px solid black;
+      width: 800px;
+      height: 200px;
+      margin: 20px auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Spieler (blaue Figur) */
+    #player {
+      width: 40px;
+      height: 40px;
+      background: blue;
+      position: absolute;
+      bottom: 20px; /* auf dem Gras stehen */
+      left: 50px;
+      border-radius: 20%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 22px;
+      color: white;
+    }
+
+    /* Monster-Hindernisse */
+    .obstacle {
+      width: 40px;
+      height: 40px;
+      background: crimson;
+      position: absolute;
+      bottom: 20px; /* auch auf dem Gras */
+      right: 0;
+      border-radius: 5px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 22px;
+      color: white;
+      font-weight: bold;
+    }
+
+    #modeSelection {
+      margin-top: 100px;
+    }
+    button {
+      font-size: 20px;
+      margin: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Monster Escape</h1>
+
+  <div id="modeSelection">
+    <p>Wähle einen Modus:</p>
+    <button onclick="startGame('classic')">Classic</button>
+    <button onclick="startGame('fast')">Schnell</button>
+    <button onclick="startGame('hardcore')">Hardcore</button>
+  </div>
+
+  <div id="gameContainer">
+    <div id="player">👾</div>
+  </div>
+
+  <p id="score">Score: 0</p>
+
+  <script>
+    let gameContainer = document.getElementById("gameContainer");
+    let player = document.getElementById("player");
+    let scoreDisplay = document.getElementById("score");
+
+    let gameInterval;
+    let gravity = 2;
+    let jumpPower = 0;
+    let isJumping = false;
+    let score = 0;
+    let speed = 5; // Standard Geschwindigkeit
+    let gameRunning = false;
+
+    function startGame(mode) {
+      document.getElementById("modeSelection").style.display = "none";
+      gameContainer.style.display = "block";
+      score = 0;
+      gameRunning = true;
+
+      // Modi einstellen
+      if (mode === "classic") {
+        speed = 5;
+      } else if (mode === "fast") {
+        speed = 8;
+      } else if (mode === "hardcore") {
+        speed = 10;
+      }
+
+      gameInterval = setInterval(updateGame, 20);
+      spawnObstacle(); // erstes Hindernis starten
+      document.addEventListener("keydown", jump);
+    }
+
+    function jump(e) {
+      if (e.code === "Space" && !isJumping) {
+        isJumping = true;
+        jumpPower = 15;
+      }
+    }
+
+    function updateGame() {
+      // Spieler bewegen
+      let playerBottom = parseInt(getComputedStyle(player).bottom);
+      if (isJumping) {
+        player.style.bottom = (playerBottom + jumpPower) + "px";
+        jumpPower -= 1;
+        if (jumpPower < -15) {
+          isJumping = false;
+        }
+      } else {
+        if (playerBottom > 20) { // Graslinie beachten
+          player.style.bottom = (playerBottom - gravity) + "px";
+        }
+      }
+
+      // Hindernisse bewegen + Kollision prüfen
+      let obstacles = document.getElementsByClassName("obstacle");
+      for (let i = 0; i < obstacles.length; i++) {
+        let obs = obstacles[i];
+        let obsLeft = parseInt(getComputedStyle(obs).left);
+        obs.style.left = (obsLeft - speed) + "px";
+
+        // Kollision
+        let playerRect = player.getBoundingClientRect();
+        let obsRect = obs.getBoundingClientRect();
+        if (!(playerRect.right < obsRect.left ||
+              playerRect.left > obsRect.right ||
+              playerRect.bottom < obsRect.top ||
+              playerRect.top > obsRect.bottom)) {
+          gameOver();
+        }
+
+        // Hindernis entfernen, wenn es aus dem Bild ist
+        if (obsLeft < -40) {
+          obs.remove();
+          score++;
+          scoreDisplay.textContent = "Score: " + score;
+        }
+      }
+    }
+
+    function spawnObstacle() {
+      if (!gameRunning) return;
+      let obs = document.createElement("div");
+      obs.classList.add("obstacle");
+      obs.style.left = "780px";
+      obs.textContent = "👹"; // Monster
+      gameContainer.appendChild(obs);
+
+      // Nächstes Hindernis nach zufälliger Zeit spawnen (1-3 Sekunden)
+      let randomDelay = Math.floor(Math.random() * 2000) + 1000;
+      setTimeout(spawnObstacle, randomDelay);
+    }
+
+    function gameOver() {
+      gameRunning = false;
+      clearInterval(gameInterval);
+      alert("Game Over! Dein Score: " + score);
+      location.reload();
+    }
+  </script>
+</body>
+</html>
